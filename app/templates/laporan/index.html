@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Laporan Hasil Ujian{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+    <h3 class="text-sm font-semibold text-gray-800 uppercase tracking-wide mb-4">Filter Laporan</h3>
+    <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+        <select class="w-full sm:w-1/3 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm bg-white">
+            <option value="">Semua Ujian</option>
+        </select>
+        <select class="w-full sm:w-1/3 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm bg-white">
+            <option value="">Semua Kelas</option>
+        </select>
+        <button class="w-full sm:w-auto px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+            Tampilkan
+        </button>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+        <h3 class="text-lg font-semibold text-gray-800">Rekapitulasi Nilai</h3>
+        <div class="space-x-2">
+            <button class="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded text-sm font-medium transition-colors">Export PDF</button>
+            <button class="px-3 py-1.5 bg-green-100 text-green-700 hover:bg-green-200 rounded text-sm font-medium transition-colors">Export Excel</button>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-white border-b border-gray-100 text-sm font-medium text-gray-500 uppercase tracking-wider">
+                    <th class="py-3 px-6">No</th>
+                    <th class="py-3 px-6">Nama Siswa</th>
+                    <th class="py-3 px-6">NIS</th>
+                    <th class="py-3 px-6">Mata Pelajaran</th>
+                    <th class="py-3 px-6">Tanggal</th>
+                    <th class="py-3 px-6 text-right">Nilai Akhir</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-gray-700 text-sm">
+                {% for a in assessments %}
+                <tr class="hover:bg-gray-50">
+                    <td class="py-3 px-6">{{ loop.index }}</td>
+                    <td class="py-3 px-6 font-medium">{{ a.student.student_name }}</td>
+                    <td class="py-3 px-6">{{ a.student.nis }}</td>
+                    <td class="py-3 px-6">{{ a.exam.subject }}</td>
+                    <td class="py-3 px-6">{{ a.assessment_date.strftime('%d/%m/%Y') }}</td>
+                    <td class="py-3 px-6 text-right font-bold text-gray-800">{{ a.final_score }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="py-6 px-6 text-center text-gray-500">
+                        Belum ada laporan penilaian.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

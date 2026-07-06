@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Kelola Kunci Jawaban (Ujian){% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <div class="flex justify-between items-center mb-6">
+        <h3 class="text-lg font-semibold text-gray-800">Daftar Ujian</h3>
+        <button onclick="openModal('add')" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+            + Tambah Ujian
+        </button>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-gray-50 border-b border-gray-100 text-sm font-medium text-gray-500 uppercase tracking-wider">
+                    <th class="py-3 px-6">No</th>
+                    <th class="py-3 px-6">Mata Pelajaran</th>
+                    <th class="py-3 px-6">Kelas</th>
+                    <th class="py-3 px-6">Jml Soal</th>
+                    <th class="py-3 px-6">Tanggal</th>
+                    <th class="py-3 px-6">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="examTableBody" class="divide-y divide-gray-100 text-gray-700 text-sm">
+                <!-- Data loaded via JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Form Ujian -->
+<div id="examModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center">
+    <div class="relative mx-auto p-5 border w-96 shadow-lg rounded-xl bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg leading-6 font-semibold text-gray-950 mb-4" id="modalTitle">Tambah Ujian</h3>
+            <form id="examForm" onsubmit="saveExam(event)">
+                <input type="hidden" id="exam_id">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mata Pelajaran</label>
+                    <input type="text" id="subject" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                    <input type="text" id="grade" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Total Soal</label>
+                    <input type="number" id="total_questions" required min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Ujian</label>
+                    <input type="date" id="exam_date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div class="flex justify-end space-x-2 mt-6">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-200 transition-colors">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', loadExams);
+
+    function loadExams() {
+        fetch('/api/ujian')
+            .then(res => res.json())
+            .then(res => {
+                const tbody = document.getElementById('examTableBody');
+                tbody.innerHTML = '';
+                
+                if (res.data.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="py-6 px-6 text-center text-gray-500">Belum ada data ujian.</td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                res.data.forEach((e, index) => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-50">
+                            <td class="py-3 px-6">${index + 1}</td>
+                            <td class="py-3 px-6 font-medium">${e.subject}</td>
+                            <td class="py-3 px-6">${e.grade}</td>
+                            <td class="py-3 px-6">${e.total_questions} Soal</td>
+                            <td class="py-3 px-6">${e.exam_date}</td>
+                            <td class="py-3 px-6 space-x-2">
+                                <a href="/ujian/${e.exam_id}/detail" class="text-indigo-600 hover:text-indigo-800 font-medium">Detail Kunci</a>
+                                <button onclick="editExam(${e.exam_id}, '${e.subject}', '${e.grade}', ${e.total_questions}, '${e.exam_date}')" class="text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+                                <button onclick="deleteExam(${e.exam_id})" class="text-red-600 hover:text-red-800 font-medium">Hapus</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    function openModal(mode) {
+        document.getElementById('examModal').classList.remove('hidden');
+        if (mode === 'add') {
+            document.getElementById('modalTitle').innerText = 'Tambah Ujian';
+            document.getElementById('examForm').reset();
+            document.getElementById('exam_id').value = '';
+            
+            // Set default date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('exam_date').value = today;
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('examModal').classList.add('hidden');
+    }
+
+    function editExam(id, subject, grade, total, date) {
+        openModal('edit');
+        document.getElementById('modalTitle').innerText = 'Edit Ujian';
+        document.getElementById('exam_id').value = id;
+        document.getElementById('subject').value = subject;
+        document.getElementById('grade').value = grade;
+        document.getElementById('total_questions').value = total;
+        document.getElementById('exam_date').value = date;
+    }
+
+    function saveExam(e) {
+        e.preventDefault();
+        const id = document.getElementById('exam_id').value;
+        const subject = document.getElementById('subject').value;
+        const grade = document.getElementById('grade').value;
+        const total = document.getElementById('total_questions').value;
+        const date = document.getElementById('exam_date').value;
+
+        const url = id ? `/api/ujian/${id}` : '/api/ujian';
+        const method = id ? 'PUT' : 'POST';
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subject: subject, grade: grade, total_questions: total, exam_date: date })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success') {
+                closeModal();
+                loadExams();
+            } else {
+                alert(res.message);
+            }
+        })
+        .catch(err => alert('Terjadi kesalahan'));
+    }
+
+    function deleteExam(id) {
+        if (confirm('Apakah Anda yakin ingin menghapus ujian ini? Semua data kunci jawaban di dalamnya akan ikut terhapus.')) {
+            fetch(`/api/ujian/${id}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        loadExams();
+                    } else {
+                        alert(res.message);
+                    }
+                });
+        }
+    }
+</script>
+{% endblock %}

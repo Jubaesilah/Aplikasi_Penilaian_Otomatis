@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Penilaian OCR{% endblock %}
+{% block content %}
+<!-- Tom Select CSS -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+
+<style>
+    /* Styling Tom Select to fit Tailwind modern aesthetic */
+    .ts-control {
+        border-radius: 0.375rem !important;
+        border-color: #d1d5db !important;
+        padding: 0.5rem 0.75rem !important;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    }
+    .ts-control input {
+        font-size: 0.875rem !important;
+    }
+    .ts-wrapper.single .ts-control {
+        background-color: #fff !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
+        background-position: right 0.75rem center !important;
+        background-repeat: no-repeat !important;
+        background-size: 1.25em 1.25em !important;
+        padding-right: 2.5rem !important;
+    }
+    .ts-wrapper.focus .ts-control {
+        border-color: #6366f1 !important;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+    }
+</style>
+
+<div class="max-w-3xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+    <h3 class="text-xl font-semibold text-gray-800 mb-6">Proses Penilaian Lembar Jawaban (OCR)</h3>
+    
+    <form id="gradingForm" onsubmit="processGrading(event)" enctype="multipart/form-data" class="space-y-6">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Siswa</label>
+            <select id="student_select" required class="w-full">
+                <option value="">Cari Nama atau NIS Siswa...</option>
+            </select>
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Ujian (Kunci Jawaban)</label>
+            <select id="exam_select" required class="w-full">
+                <option value="">Cari Mata Pelajaran atau Kelas...</option>
+            </select>
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Unggah Citra / Scan LJK</label>
+            <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                <div class="space-y-1 text-center">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <div class="flex text-sm text-gray-600 justify-center">
+                        <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-indigo-500">
+                            <span>Upload a file</span>
+                            <input id="file-upload" name="file-upload" type="file" class="sr-only">
+                        </label>
+                        <p class="pl-1">or drag and drop</p>
+                    </div>
+                    <p class="text-xs text-gray-500">PNG, JPG, JPEG up to 10MB</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="pt-4 flex justify-end">
+            <button type="submit" class="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                Proses OCR & Nilai
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Tom Select JS -->
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        Promise.all([loadStudents(), loadExams()]).then(() => {
+            new TomSelect('#student_select', {
+                create: false,
+                placeholder: "Cari Nama atau NIS Siswa...",
+                controlInput: '<input>',
+                render: {
+                    no_results: function(data, escape) {
+                        return '<div class="no-results">Siswa tidak ditemukan</div>';
+                    }
+                }
+            });
+            new TomSelect('#exam_select', {
+                create: false,
+                placeholder: "Cari Mata Pelajaran atau Kelas...",
+                controlInput: '<input>',
+                render: {
+                    no_results: function(data, escape) {
+                        return '<div class="no-results">Ujian tidak ditemukan</div>';
+                    }
+                }
+            });
+        });
+    });
+
+    function loadStudents() {
+        return fetch('/api/siswa')
+            .then(res => res.json())
+            .then(res => {
+                const select = document.getElementById('student_select');
+                res.data.forEach(s => {
+                    select.innerHTML += `<option value="${s.student_id}">${s.student_name} (${s.nis}) - Kelas ${s.grade}</option>`;
+                });
+            });
+    }
+
+    function loadExams() {
+        return fetch('/api/ujian')
+            .then(res => res.json())
+            .then(res => {
+                const select = document.getElementById('exam_select');
+                res.data.forEach(e => {
+                    select.innerHTML += `<option value="${e.exam_id}">${e.subject} - Kelas ${e.grade} (${e.total_questions} Soal)</option>`;
+                });
+            });
+    }
+
+    function processGrading(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('student_select').value;
+        const examId = document.getElementById('exam_select').value;
+        const fileInput = document.getElementById('file-upload');
+        
+        if (!studentId || !examId) {
+            alert('Siswa dan Ujian harus dipilih!');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('student_id', studentId);
+        formData.append('exam_id', examId);
+        if (fileInput.files.length > 0) {
+            formData.append('file_ljk', fileInput.files[0]);
+        }
+
+        fetch('/api/penilaian', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success') {
+                window.location.href = `/penilaian/${res.assessment_id}/hasil`;
+            } else {
+                alert(res.message);
+            }
+        })
+        .catch(err => alert('Terjadi kesalahan saat memproses penilaian LJK.'));
+    }
+</script>
+{% endblock %}

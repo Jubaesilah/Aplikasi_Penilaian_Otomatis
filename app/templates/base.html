@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Penilaian OCR</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#4f46e5',
+              secondary: '#1e293b',
+              accent: '#818cf8',
+              background: '#f8fafc',
+            },
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            }
+          }
+        }
+      }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+    {% if current_user.is_authenticated %}
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-indigo-900 text-white flex flex-col transition-all duration-300">
+            <div class="p-6 flex items-center justify-center border-b border-indigo-800">
+                <h1 class="text-xl font-bold tracking-wider">OCR ASSESS</h1>
+            </div>
+            
+            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+                <a href="{{ url_for('main.dashboard') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {% if request.endpoint == 'main.dashboard' %}bg-indigo-800 text-white{% else %}text-indigo-200 hover:bg-indigo-800 hover:text-white{% endif %} transition-colors">
+                    Dashboard
+                </a>
+                <a href="{{ url_for('main.siswa') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {% if request.endpoint == 'main.siswa' %}bg-indigo-800 text-white{% else %}text-indigo-200 hover:bg-indigo-800 hover:text-white{% endif %} transition-colors">
+                    Kelola Siswa
+                </a>
+                <a href="{{ url_for('main.ujian') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {% if 'ujian' in request.endpoint %}bg-indigo-800 text-white{% else %}text-indigo-200 hover:bg-indigo-800 hover:text-white{% endif %} transition-colors">
+                    Kelola Kunci
+                </a>
+                <a href="{{ url_for('main.penilaian') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {% if 'penilaian' in request.endpoint %}bg-indigo-800 text-white{% else %}text-indigo-200 hover:bg-indigo-800 hover:text-white{% endif %} transition-colors">
+                    Penilaian OCR
+                </a>
+                <a href="{{ url_for('main.laporan') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {% if request.endpoint == 'main.laporan' %}bg-indigo-800 text-white{% else %}text-indigo-200 hover:bg-indigo-800 hover:text-white{% endif %} transition-colors">
+                    Laporan
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-indigo-800">
+                <div class="flex items-center mb-4 px-2">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-sm">
+                        {{ current_user.full_name[0] | upper }}
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium truncate">{{ current_user.full_name }}</p>
+                        <p class="text-xs text-indigo-300 truncate">{{ current_user.username }}</p>
+                    </div>
+                </div>
+                <a href="{{ url_for('main.logout') }}" class="block w-full text-center px-4 py-2 bg-indigo-700 hover:bg-indigo-600 rounded-lg text-sm font-medium transition-colors">
+                    Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
+            <!-- Topbar (Optional, kept minimal) -->
+            <header class="bg-white shadow-sm px-8 py-4 flex justify-between items-center">
+                <h2 class="text-xl font-semibold text-gray-800">{% block title %}{% endblock %}</h2>
+            </header>
+            
+            <div class="p-8">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    <div class="mb-6 space-y-2">
+                    {% for category, message in messages %}
+                      <div class="p-4 rounded-lg {% if category == 'success' %}bg-green-100 text-green-800{% elif category == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                          {{ message }}
+                      </div>
+                    {% endfor %}
+                    </div>
+                  {% endif %}
+                {% endwith %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    {% else %}
+    <div class="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="sm:mx-auto sm:w-full sm:max-w-md mb-4 space-y-2">
+            {% for category, message in messages %}
+              <div class="p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800{% elif category == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                  {{ message }}
+              </div>
+            {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+</body>
+</html>
