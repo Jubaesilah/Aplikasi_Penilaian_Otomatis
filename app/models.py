@@ -41,7 +41,9 @@ class Exam(db.Model):
     total_questions = db.Column(db.Integer, nullable=False)
     exam_date = db.Column(db.Date, default=date.today)
     
-    keys = db.relationship('ExamKey', backref='exam', lazy=True, cascade='all, delete-orphan')
+    keys = db.relationship('ExamKey', backref='exam', lazy=True, 
+                            cascade='all, delete-orphan',
+                            order_by='ExamKey.question_number')
     assessments = db.relationship('Assessment', backref='exam', lazy=True)
 
 class ExamKey(db.Model):
@@ -66,7 +68,9 @@ class Assessment(db.Model):
     final_score = db.Column(db.Float, default=0.0)
     answer_image_path = db.Column(db.String(255), nullable=True)
     
-    details = db.relationship('AssessmentDetail', backref='assessment', lazy=True, cascade='all, delete-orphan')
+    details = db.relationship('AssessmentDetail', backref='assessment', lazy=True, 
+                              cascade='all, delete-orphan',
+                              order_by='AssessmentDetail.question_number')
 
 class AssessmentDetail(db.Model):
     __tablename__ = 'assessment_detail'

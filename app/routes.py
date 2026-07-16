@@ -1,6 +1,8 @@
+import os
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import check_password_hash
+from werkzeug.utils import secure_filename
 from app.models import User, Student, Exam, ExamKey, Assessment, AssessmentDetail
 from app import db
 from datetime import datetime
@@ -190,9 +192,17 @@ def api_update_siswa(student_id):
 @login_required
 def api_delete_siswa(student_id):
     student = Student.query.get_or_404(student_id)
-    db.session.delete(student)
-    db.session.commit()
-    return jsonify({'status': 'success', 'message': 'Data siswa berhasil dihapus'})
+    try:
+        # Hapus data penilaian (assessment) terkait siswa ini terlebih dahulu untuk mencegah error foreign key
+        for assessment in student.assessments:
+            db.session.delete(assessment)
+            
+        db.session.delete(student)
+        db.session.commit()
+        return jsonify({'status': 'success', 'message': 'Data siswa berhasil dihapus'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'error', 'message': f'Gagal menghapus siswa: {str(e)}'}), 400
 
 
 # 2. API Kelola Kunci Jawaban / Ujian
@@ -279,9 +289,20 @@ def api_update_ujian(exam_id):
 @login_required
 def api_delete_ujian(exam_id):
     exam = Exam.query.get_or_404(exam_id)
-    db.session.delete(exam)
-    db.session.commit()
-    return jsonify({'status': 'success', 'message': 'Ujian berhasil dihapus'})
+    try:
+        # Hapus AssessmentDetail dan Assessment terkait sebelum menghapus ujian
+        assessments = Assessment.query.filter_by(exam_id=exam_id).all()
+        for assessment in assessments:
+            AssessmentDetail.query.filter_by(assessment_id=assessment.assessment_id).delete()
+            db.session.delete(assessment)
+        # Hapus juga semua kunci jawaban ujian ini
+        ExamKey.query.filter_by(exam_id=exam_id).delete()
+        db.session.delete(exam)
+        db.session.commit()
+        return jsonify({'status': 'success', 'message': 'Ujian berhasil dihapus'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'error', 'message': f'Gagal menghapus ujian: {str(e)}'}), 400
 
 
 # 3. API Kunci Jawaban Soal Detail
@@ -372,16 +393,11 @@ def api_delete_kunci(key_id):
 @main_bp.route('/api/penilaian', methods=['POST'])
 @login_required
 def api_create_penilaian():
-    import random
+    from app.ocr_engine import ocr_engine
     
     student_id = request.form.get('student_id')
     exam_id = request.form.get('exam_id')
     
-    if not student_id or not exam_id:
-        data = request.get_json() or {}
-        student_id = data.get('student_id')
-        exam_id = data.get('exam_id')
-        
     if not student_id or not exam_id:
         return jsonify({'status': 'error', 'message': 'Siswa dan Ujian harus dipilih'}), 400
         
@@ -392,35 +408,43 @@ def api_create_penilaian():
     if not keys:
         return jsonify({'status': 'error', 'message': 'Ujian yang dipilih belum memiliki kunci jawaban'}), 400
         
-    total_correct = 0
-    total_incorrect = 0
-    details_to_save = []
+    # Handle File Upload
+    files = request.files.getlist('ljk_images[]')
+    if not files or files[0].filename == '':
+        return jsonify({'status': 'error', 'message': 'File gambar LJK tidak ditemukan. Pastikan Anda mengunggah gambar.'}), 400
+        
+    filenames = []
+    filepaths = []
+    upload_folder = os.path.join('app', 'static', 'uploads')
+    os.makedirs(upload_folder, exist_ok=True)
     
-    for key in keys:
-        # Mock grading: 80% chance correct
-        is_correct = random.random() < 0.8
+    for file in files:
+        if file.filename:
+            filename = secure_filename(file.filename)
+            filepath = os.path.join(upload_folder, filename)
+            file.save(filepath)
+            filenames.append(filename)
+            filepaths.append(filepath)
+    
+    # Process OCR
+    # Memproses seluruh gambar yang diunggah secara batch
+    import cv2
+    ocr_results, scored_img = ocr_engine.process_ljk(filepaths, keys)
+    
+    if not ocr_results:
+        return jsonify({'status': 'error', 'message': 'Gagal memproses gambar LJK'}), 400
         
-        if is_correct:
-            ocr_answer = key.correct_answer
-            total_correct += 1
-        else:
-            total_incorrect += 1
-            if key.question_type == 'Pilihan Ganda':
-                options = ['A', 'B', 'C', 'D', 'E']
-                if key.correct_answer in options:
-                    options.remove(key.correct_answer)
-                ocr_answer = random.choice(options)
-            else:
-                ocr_answer = "Jawaban salah (Mock)"
-                
-        detail = AssessmentDetail(
-            question_number=key.question_number,
-            ocr_answer=ocr_answer,
-            is_correct=is_correct
-        )
-        details_to_save.append(detail)
-        
+    total_correct = sum(1 for r in ocr_results if r['is_correct'])
+    total_incorrect = len(keys) - total_correct
     final_score = (total_correct / len(keys)) * 100
+    
+    # Simpan gambar hasil penilaian jika ada
+    final_filenames = filenames
+    if scored_img is not None:
+        scored_filename = "scored_" + filenames[0]
+        scored_filepath = os.path.join(upload_folder, scored_filename)
+        cv2.imwrite(scored_filepath, scored_img)
+        final_filenames = [scored_filename]
     
     assessment = Assessment(
         student_id=student.student_id,
@@ -429,21 +453,26 @@ def api_create_penilaian():
         total_correct=total_correct,
         total_incorrect=total_incorrect,
         final_score=round(final_score, 2),
-        answer_image_path="mock_image_ljk.png"
+        answer_image_path=",".join(final_filenames)
     )
     
     db.session.add(assessment)
     db.session.flush()
     
-    for detail in details_to_save:
-        detail.assessment_id = assessment.assessment_id
+    for r in ocr_results:
+        detail = AssessmentDetail(
+            assessment_id=assessment.assessment_id,
+            question_number=r['question_number'],
+            ocr_answer=r['ocr_answer'],
+            is_correct=r['is_correct']
+        )
         db.session.add(detail)
         
     db.session.commit()
     
     return jsonify({
         'status': 'success',
-        'message': 'Penilaian berhasil diproses',
+        'message': 'Penilaian berhasil diproses menggunakan OCR',
         'assessment_id': assessment.assessment_id
     }), 201
 

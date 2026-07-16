@@ -6,4 +6,10 @@ Flask-Migrate==4.0.7
 email-validator==2.1.1
 Werkzeug==3.0.3
 pymysql==1.1.1
-
+opencv-python
+tensorflow
+scikit-learn
+numpy
+easyocr
+torch
+torchvision
