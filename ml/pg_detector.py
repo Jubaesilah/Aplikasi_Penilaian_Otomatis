@@ -32,36 +32,70 @@ PAPER_H = 2896
 VALID_OPTIONS = ['A', 'B', 'C', 'D']
 
 # Koordinat ROI (Region of Interest) untuk setiap opsi per soal.
-# Format: { nomor_soal: { 'A': (x1,y1,x2,y2), 'B': ..., ... } }
 # Nilai ini HARUS dikalibrasi sesuai kertas soal Anda.
-# Gunakan fungsi `calibrate_and_show()` di bawah untuk membantu kalibrasi.
-#
-# Untuk kertas soal SLB Dharma Wanita Kota Bogor (format ASAJ), perkiraan awal:
-QUESTION_ROI_MAP = {
-    # Kolom Kiri (Soal 1 - 5)
-    1: {'A': (205, 1300, 265, 1360), 'B': (285, 1300, 345, 1360), 'C': (360, 1300, 420, 1360), 'D': (435, 1300, 495, 1360)},
-    2: {'A': (205, 1390, 265, 1450), 'B': (285, 1390, 345, 1450), 'C': (360, 1390, 420, 1450), 'D': (435, 1390, 495, 1450)},
-    3: {'A': (205, 1475, 265, 1535), 'B': (285, 1475, 345, 1535), 'C': (360, 1475, 420, 1535), 'D': (435, 1475, 495, 1535)},
-    4: {'A': (205, 1560, 265, 1620), 'B': (285, 1560, 345, 1620), 'C': (360, 1560, 420, 1620), 'D': (435, 1560, 495, 1620)},
-    5: {'A': (205, 1645, 265, 1705), 'B': (285, 1645, 345, 1705), 'C': (360, 1645, 420, 1705), 'D': (435, 1645, 495, 1705)},
+# Definisikan koordinat dasar (tanpa shift)
+vis_x_left = [515, 685, 855, 1025]
+vis_x_right = [1120, 1290, 1460, 1630]
+vis_slope = -217 / 810.0
 
-    # Kolom Kanan (Soal 6 - 10)
-    6: {'A': (895, 1300, 955, 1360), 'B': (972, 1300, 1032, 1360), 'C': (1047, 1300, 1107, 1360), 'D': (1118, 1300, 1178, 1360)},
-    7: {'A': (895, 1390, 955, 1450), 'B': (972, 1390, 1032, 1450), 'C': (1047, 1390, 1107, 1450), 'D': (1118, 1390, 1178, 1450)},
-    8: {'A': (895, 1475, 955, 1535), 'B': (972, 1475, 1032, 1535), 'C': (1047, 1475, 1107, 1535), 'D': (1118, 1475, 1178, 1535)},
-    9: {'A': (895, 1560, 955, 1620), 'B': (972, 1560, 1032, 1620), 'C': (1047, 1560, 1107, 1620), 'D': (1118, 1560, 1178, 1620)},
-    10: {'A': (895, 1645, 955, 1705), 'B': (972, 1645, 1032, 1705), 'C': (1047, 1645, 1107, 1705), 'D': (1118, 1645, 1178, 1705)},
-}
+QUESTION_ROI_MAP = {}
+VISUAL_ROI_MAP = {}
+_y_centers = [895, 985, 1075, 1165, 1255, 1345, 1435, 1525, 1615, 1705]
+
+# Kolom Kiri (Soal 1 - 10)
+for i in range(1, 11):
+    yc = _y_centers[i-1]
+    
+    x_offset = int(vis_slope * (yc - 895))
+    xs = [x + x_offset for x in vis_x_left]
+    
+    # Grading (Kotak lebih kecil, 30x30, fokus di tengah huruf)
+    QUESTION_ROI_MAP[i] = {
+        'A': (xs[0]-15, yc-15, xs[0]+15, yc+15),
+        'B': (xs[1]-15, yc-15, xs[1]+15, yc+15),
+        'C': (xs[2]-15, yc-15, xs[2]+15, yc+15),
+        'D': (xs[3]-15, yc-15, xs[3]+15, yc+15),
+    }
+    
+    # Visual (Kotak 50x50 membingkai huruf)
+    VISUAL_ROI_MAP[i] = {
+        'A': (xs[0]-25, yc-25, xs[0]+25, yc+25),
+        'B': (xs[1]-25, yc-25, xs[1]+25, yc+25),
+        'C': (xs[2]-25, yc-25, xs[2]+25, yc+25),
+        'D': (xs[3]-25, yc-25, xs[3]+25, yc+25),
+    }
+
+# Kolom Kanan (Soal 11 - 20)
+for i in range(11, 21):
+    yc = _y_centers[i-11]
+    
+    x_offset = int(vis_slope * (yc - 895))
+    xs = [x + x_offset for x in vis_x_right]
+    
+    # Grading (Kotak lebih kecil)
+    QUESTION_ROI_MAP[i] = {
+        'A': (xs[0]-15, yc-15, xs[0]+15, yc+15),
+        'B': (xs[1]-15, yc-15, xs[1]+15, yc+15),
+        'C': (xs[2]-15, yc-15, xs[2]+15, yc+15),
+        'D': (xs[3]-15, yc-15, xs[3]+15, yc+15),
+    }
+    
+    # Visual
+    VISUAL_ROI_MAP[i] = {
+        'A': (xs[0]-25, yc-25, xs[0]+25, yc+25),
+        'B': (xs[1]-25, yc-25, xs[1]+25, yc+25),
+        'C': (xs[2]-25, yc-25, xs[2]+25, yc+25),
+        'D': (xs[3]-25, yc-25, xs[3]+25, yc+25),
+    }
 
 
-# Koordinat ROI untuk kotak jawaban Esai.
-# Format: { nomor_soal: (x1, y1, x2, y2) }
+# Peta Koordinat (x1, y1, x2, y2) untuk kotak tulisan tangan Esai
 ESAI_ROI_MAP = {
-    1: (100, 1800, 1900, 1950),
-    2: (100, 1980, 1900, 2130),
-    3: (100, 2160, 1900, 2310),
-    4: (100, 2340, 1900, 2490),
-    5: (100, 2520, 1900, 2670)
+    1: (300, 1920, 1700, 2050),
+    2: (300, 2050, 1700, 2180),
+    3: (300, 2180, 1700, 2310),
+    4: (300, 2310, 1700, 2440),
+    5: (300, 2440, 1700, 2570),
 }
 
 
@@ -111,14 +145,16 @@ def preprocess_for_xmark(image_path):
 # 2. PERSPECTIVE TRANSFORM (Luruskan kertas yang miring)
 # ===========================================================================
 
-def find_paper_contour(thresh):
+def find_paper_contour(img):
     """
-    Mencari kontur terbesar yang (diharapkan) merupakan batas kertas.
+    Mencari kontur terbesar yang merupakan batas kertas (putih di atas latar gelap).
+    """
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (9, 9), 0)
+    # Gunakan THRESH_BINARY + THRESH_OTSU agar kertas putih jadi putih (255)
+    _, thresh_paper = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
 
-    Returns:
-        np.ndarray | None: Kontur 4 titik sudut kertas, atau None jika tidak ditemukan.
-    """
-    contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(thresh_paper, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         return None
 
@@ -128,17 +164,19 @@ def find_paper_contour(thresh):
     
     # Jika ukuran kontur terbesar terlalu kecil (< 20% area gambar),
     # berarti gambar sudah dicrop (tidak ada garis tepi kertas).
-    img_area = thresh.shape[0] * thresh.shape[1]
+    img_area = img.shape[0] * img.shape[1]
     if cv2.contourArea(largest) < 0.2 * img_area:
         return None
     
     for c in contours[:5]:
+        if cv2.contourArea(c) < 0.2 * img_area:
+            continue
         peri = cv2.arcLength(c, True)
         approx = cv2.approxPolyDP(c, 0.02 * peri, True)
         if len(approx) == 4:
             return approx.reshape(4, 2)
 
-    # Jika gagal menemukan segi empat, gunakan bounding box dari kontur terbesar
+    # Jika gagal menemukan segi empat yang besar, gunakan bounding box dari kontur terbesar
     x, y, w, h = cv2.boundingRect(largest)
     # Kembalikan 4 sudut bounding box
     rect = np.array([
@@ -165,14 +203,9 @@ def order_points(pts):
 def apply_perspective_transform(img, thresh, corners=None):
     """
     Menerapkan perspective transform untuk meluruskan gambar kertas.
-
-    Jika corners tidak ditemukan, kembalikan gambar apa adanya.
-
-    Returns:
-        tuple: (img_warped, thresh_warped)
     """
     if corners is None:
-        corners = find_paper_contour(thresh)
+        corners = find_paper_contour(img)
 
     if corners is not None:
         rect = order_points(corners.astype('float32'))
@@ -220,12 +253,6 @@ def detect_answer_for_question(q_num, thresh):
     """
     Mendeteksi jawaban satu soal berdasarkan pixel scoring pada ROI.
 
-    Args:
-        q_num (int): Nomor soal.
-        thresh: Citra biner ternormalisasi.
-
-    Returns:
-        str: Huruf jawaban ('A'–'E') atau '-' jika tidak terdeteksi.
     """
     if q_num not in QUESTION_ROI_MAP:
         return '-'
@@ -247,99 +274,110 @@ def detect_answer_for_question(q_num, thresh):
     return best_option
 
 
-# ===========================================================================
-# 4. FUNGSI UTAMA: Proses semua soal
-# ===========================================================================
+def auto_calibrate_grid_morphology(thresh_w):
+    """
+    Kalibrasi dinamis dengan Morphology OpenCV untuk mengekstrak garis tabel murni.
+    Menghilangkan gangguan dari coretan/tulisan tangan siswa.
+    """
+    from scipy.signal import find_peaks
+    import numpy as np
+    import cv2
 
-def get_dynamic_y_rows(thresh_w):
-    # Gunakan hanya kolom X=200 hingga 500 agar tidak terganggu garis horizontal panjang
-    row_sums = np.sum(thresh_w[1000:1900, 200:500], axis=1)
-    # Smooth the profile to merge double peaks
-    smoothed = np.convolve(row_sums, np.ones(5)/5, mode='same')
+    # 1. Deteksi Garis Vertikal (Kolom)
+    vertical_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (1, 40))
+    vertical_lines = cv2.morphologyEx(thresh_w, cv2.MORPH_OPEN, vertical_kernel, iterations=2)
     
-    threshold = np.max(smoothed) * 0.2
-    peaks = []
-    active = False
-    start = 0
-    for i, val in enumerate(smoothed):
-        if val > threshold and not active:
-            active = True
-            start = i
-        elif val <= threshold and active:
-            active = False
-            peaks.append((start, i))
-    if active:
-        peaks.append((start, len(smoothed)))
+    col_sums = np.sum(vertical_lines[600:1300, :], axis=0)
+    threshold_x = np.max(col_sums) * 0.15
+    x_peaks, _ = find_peaks(col_sums, distance=70, height=threshold_x)
+    
+    vis_x_left = [515, 685, 855, 1025] # Fallback
+    vis_x_right = [1120, 1290, 1460, 1630] # Fallback
+    
+    if len(x_peaks) >= 8:
+        diffs = np.diff(x_peaks)
+        max_gap_idx = np.argmax(diffs)
         
-    merged = []
-    for p in peaks:
-        if not merged:
-            merged.append(p)
-        else:
-            if p[0] - merged[-1][1] < 40:
-                merged[-1] = (merged[-1][0], p[1])
-            else:
-                merged.append(p)
+        left_lines = x_peaks[:max_gap_idx+1]
+        right_lines = x_peaks[max_gap_idx+1:]
+        
+        # Ekstrak center kolom dari jarak antar garis (Ambil 4 jarak terakhir)
+        if len(left_lines) >= 5:
+            vis_x_left = [int((left_lines[i] + left_lines[i+1])/2) for i in range(len(left_lines)-4, len(left_lines)-1)]
+            # Tambahkan 1 lagi karena range() di atas hanya mengambil 3
+            vis_x_left = [int((left_lines[i] + left_lines[i+1])/2) for i in range(len(left_lines)-5, len(left_lines)-1)]
+        
+        if len(right_lines) >= 5:
+            vis_x_right = [int((right_lines[i] + right_lines[i+1])/2) for i in range(len(right_lines)-5, len(right_lines)-1)]
+
+    # 2. Deteksi Garis Horizontal (Baris)
+    horizontal_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (40, 1))
+    horizontal_lines = cv2.morphologyEx(thresh_w, cv2.MORPH_OPEN, horizontal_kernel, iterations=2)
+    
+    # Ambil sampel dari area tabel kiri atas untuk mencari jarak baris (cari dari Y=200 sampai 1500)
+    row_sums = np.sum(horizontal_lines[200:1500, 200:900], axis=1)
+    threshold_y = np.max(row_sums) * 0.15
+    y_peaks, _ = find_peaks(row_sums, distance=50, height=threshold_y)
+    y_peaks = y_peaks + 200
+    
+    y_centers = [895, 985, 1075, 1165, 1255, 1345, 1435, 1525, 1615, 1705] # Fallback
+    if len(y_peaks) >= 5:
+        diffs = np.diff(y_peaks)
+        spacing = np.median(diffs)
+        
+        # Ekstrak puncak yang memiliki jarak seragam (garis-garis tabel)
+        table_y = []
+        for i in range(len(diffs)):
+            if abs(diffs[i] - spacing) < 20:
+                if not table_y:
+                    table_y.append(y_peaks[i])
+                table_y.append(y_peaks[i+1])
                 
-    # Hilangkan peak yang terlalu dekat dengan atas (biasanya header)
-    filtered = []
-    for p in merged:
-        center = int((p[0]+p[1])/2) + 1000
-        if center > 1150: # Soal biasanya mulai di bawah 1150
-            filtered.append(center)
+        if table_y and 50 < spacing < 200:
+            # Baris pertama soal berada di bawah garis tabel pertama (header)
+            q1_line = table_y[0]
+            # Center baris adalah tepat di tengah-tengah antar garis horizontal
+            y_centers = [int(q1_line + (spacing/2) + i * spacing) for i in range(10)]
             
-    return filtered
-
-def get_dynamic_x_cols(thresh_w, x_min, x_max, y_centers, expected_cols=4):
-    if not y_centers:
-        return []
+    # 3. Generate ROI MAPS
+    dynamic_question_map = {}
+    dynamic_vis_map = {}
+    
+    # Kolom Kiri
+    for i in range(1, 11):
+        yc = y_centers[i-1]
+        xs = vis_x_left
+        dynamic_question_map[i] = {
+            'A': (xs[0]-15, yc-15, xs[0]+15, yc+15),
+            'B': (xs[1]-15, yc-15, xs[1]+15, yc+15),
+            'C': (xs[2]-15, yc-15, xs[2]+15, yc+15),
+            'D': (xs[3]-15, yc-15, xs[3]+15, yc+15),
+        }
+        dynamic_vis_map[i] = {
+            'A': (xs[0]-25, yc-25, xs[0]+25, yc+25),
+            'B': (xs[1]-25, yc-25, xs[1]+25, yc+25),
+            'C': (xs[2]-25, yc-25, xs[2]+25, yc+25),
+            'D': (xs[3]-25, yc-25, xs[3]+25, yc+25),
+        }
         
-    # Buat mask kosong
-    mask = np.zeros_like(thresh_w)
-    
-    # Hanya aktifkan area di sekitar y_centers (tinggi 40 pixel per baris soal)
-    for y in y_centers:
-        y1, y2 = max(0, y - 20), min(thresh_w.shape[0], y + 20)
-        mask[y1:y2, x_min:x_max] = thresh_w[y1:y2, x_min:x_max]
+    # Kolom Kanan
+    for i in range(11, 21):
+        yc = y_centers[i-11]
+        xs = vis_x_right
+        dynamic_question_map[i] = {
+            'A': (xs[0]-15, yc-15, xs[0]+15, yc+15),
+            'B': (xs[1]-15, yc-15, xs[1]+15, yc+15),
+            'C': (xs[2]-15, yc-15, xs[2]+15, yc+15),
+            'D': (xs[3]-15, yc-15, xs[3]+15, yc+15),
+        }
+        dynamic_vis_map[i] = {
+            'A': (xs[0]-25, yc-25, xs[0]+25, yc+25),
+            'B': (xs[1]-25, yc-25, xs[1]+25, yc+25),
+            'C': (xs[2]-25, yc-25, xs[2]+25, yc+25),
+            'D': (xs[3]-25, yc-25, xs[3]+25, yc+25),
+        }
         
-    col_sums = np.sum(mask, axis=0)
-    smoothed = np.convolve(col_sums, np.ones(5)/5, mode='same')
-    
-    # Filter noise kecil
-    threshold = np.max(smoothed) * 0.1
-    
-    peaks = []
-    active = False
-    start = 0
-    for i, val in enumerate(smoothed):
-        if val > threshold and not active:
-            active = True
-            start = i
-        elif val <= threshold and active:
-            active = False
-            peaks.append((start, i))
-    if active:
-        peaks.append((start, len(smoothed)))
-        
-    merged = []
-    for p in peaks:
-        if not merged:
-            merged.append(p)
-        else:
-            if p[0] - merged[-1][1] < 25:
-                merged[-1] = (merged[-1][0], p[1])
-            else:
-                merged.append(p)
-                
-    centers = [int((p[0]+p[1])/2) for p in merged]
-    
-    # Filter center yang di luar x_min dan x_max
-    centers = [c for c in centers if x_min <= c <= x_max]
-    
-    # Ambil N kolom terakhir (A, B, C, D) mengabaikan kolom nomor soal jika ada
-    if len(centers) > expected_cols:
-        return centers[-expected_cols:]
-    return centers
+    return dynamic_question_map, dynamic_vis_map
 
 def process_batch_pg(image_paths, exam_keys):
     """
@@ -367,8 +405,8 @@ def process_batch_pg(image_paths, exam_keys):
     img_ref = processed_images[0]
     color_ref = processed_color[0].copy()
     
-    # Menggunakan static QUESTION_ROI_MAP yang sudah dikalibrasi
-    dynamic_roi_map = QUESTION_ROI_MAP
+    # Generate peta ROI dinamis menggunakan Morphological Calibration
+    dynamic_roi_map, dynamic_vis_map = auto_calibrate_grid_morphology(img_ref)
 
     for key in exam_keys:
         q_num = int(key.question_number)
@@ -382,6 +420,7 @@ def process_batch_pg(image_paths, exam_keys):
             continue
 
         q_rois = dynamic_roi_map[q_num]
+        vis_rois = dynamic_vis_map.get(q_num, q_rois)
         best_max_val = -1
         best_image_counts = {}
 
@@ -393,11 +432,11 @@ def process_batch_pg(image_paths, exam_keys):
             best_option = max(counts, key=counts.get)
             best_count  = counts[best_option]
             
-            if best_count > 10 and best_count > best_max_val:
+            if best_count > 8 and best_count > best_max_val:
                 best_max_val = best_count
                 best_image_counts = counts
 
-        if best_max_val > 10:
+        if best_max_val > 8:
             final_ans = max(best_image_counts, key=best_image_counts.get)
             
             # Gambar kotak hasil deteksi (hijau jika benar, merah jika salah)
@@ -405,11 +444,11 @@ def process_batch_pg(image_paths, exam_keys):
             color = (0, 255, 0) if is_correct else (0, 0, 255)
             
             # Gambar semua kotak untuk soal ini dengan warna biru muda
-            for opt, (x1, y1, x2, y2) in q_rois.items():
+            for opt, (x1, y1, x2, y2) in vis_rois.items():
                 cv2.rectangle(color_ref, (x1, y1), (x2, y2), (255, 200, 0), 2)
             
             # Highlight kotak jawaban yang dipilih
-            sel_x1, sel_y1, sel_x2, sel_y2 = q_rois[final_ans]
+            sel_x1, sel_y1, sel_x2, sel_y2 = vis_rois[final_ans]
             cv2.rectangle(color_ref, (sel_x1, sel_y1), (sel_x2, sel_y2), color, 4)
             cv2.putText(color_ref, final_ans, (sel_x1, sel_y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
             
@@ -417,7 +456,7 @@ def process_batch_pg(image_paths, exam_keys):
             final_ans = '-'
             is_correct = False
             # Gambar kotak kosong dengan warna abu-abu
-            for opt, (x1, y1, x2, y2) in q_rois.items():
+            for opt, (x1, y1, x2, y2) in vis_rois.items():
                 cv2.rectangle(color_ref, (x1, y1), (x2, y2), (150, 150, 150), 2)
 
         results.append({

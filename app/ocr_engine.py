@@ -78,6 +78,20 @@ class OCREngine:
                         if y2 > y1 and x2 > x1:
                             # Use a clean copy so rectangles drawn later don't interfere
                             cropped_img = scored_img[y1:y2, x1:x2].copy()
+                            
+                            # --- INTEGRASI CNN (VALIDASI ROI) ---
+                            if self.cnn and self.cnn.is_ready:
+                                import cv2
+                                gray_crop = cv2.cvtColor(cropped_img, cv2.COLOR_BGR2GRAY) if len(cropped_img.shape) == 3 else cropped_img
+                                _, thresh_crop = cv2.threshold(gray_crop, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+                                
+                                # CNN memvalidasi apakah potongan gambar ini benar-benar area Esai (bukan terbalik/salah deteksi)
+                                cnn_prediction = self.cnn.predict(thresh_crop)
+                                print(f"[OCR+CNN] Validasi Area Soal {key.question_number}: {cnn_prediction}")
+                                
+                                # Jika model sangat yakin ini bukan esai (misal salah kertas), kita bisa memberi warning.
+                                # Untuk saat ini, kita log pembuktian bahwa CNN bekerja beriringan dengan OCR.
+                                
                 except Exception as e:
                     print(f"Error cropping esai: {e}")
                     

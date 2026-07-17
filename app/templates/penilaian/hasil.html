@@ -1,96 +1,162 @@
 {% extends "base.html" %}
 {% block title %}Hasil Penilaian Otomatis{% endblock %}
 {% block content %}
-<div class="mb-4">
-    <a href="{{ url_for('main.penilaian') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">&larr; Kembali ke Form Penilaian</a>
+<div class="animate-[fadeIn_0.5s_ease-out]">
+    <!-- Header / Back Button -->
+    <div class="mb-8 flex items-center justify-between">
+        <a href="{{ url_for('main.penilaian') }}" class="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/80 backdrop-blur-md border border-indigo-100 shadow-sm hover:shadow-indigo-200/50 hover:bg-indigo-50 text-indigo-600 font-medium transition-all duration-300 hover:-translate-y-0.5">
+            <svg class="w-4 h-4 transition-transform group-hover:-translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Kembali ke Form Penilaian
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+        <!-- Info Ujian (Glassmorphism) -->
+        <div class="lg:col-span-2 bg-white/70 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 p-8 relative overflow-hidden group">
+            <!-- Decorative blur blob -->
+            <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-400/20 rounded-full blur-3xl transition-transform duration-700 group-hover:scale-150"></div>
+            
+            <div class="flex items-center gap-3 mb-6">
+                <div class="p-2.5 bg-indigo-100 text-indigo-600 rounded-xl">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-indigo-900 tracking-tight">Informasi Penilaian</h3>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <div class="space-y-1">
+                    <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Siswa</p>
+                    <p class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                        {{ assessment.student.student_name }} <span class="text-slate-400 font-normal">({{ assessment.student.nis }})</span>
+                    </p>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Mata Pelajaran</p>
+                    <p class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                        {{ assessment.exam.subject }} <span class="text-slate-400 font-normal">(Kelas {{ assessment.exam.grade }})</span>
+                    </p>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Tanggal Koreksi</p>
+                    <p class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        {{ assessment.assessment_date.strftime('%d %b %Y, %H:%M') }}
+                    </p>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Guru Penilai</p>
+                    <p class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-fuchsia-500"></span>
+                        {{ assessment.evaluator.full_name }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Skor Akhir (Vibrant Gradient Card) -->
+        <div class="relative rounded-3xl shadow-2xl shadow-indigo-500/30 overflow-hidden transform transition-transform duration-500 hover:-translate-y-2 group">
+            <div class="absolute inset-0 bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-600 opacity-95"></div>
+            <!-- Animated background elements -->
+            <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 animate-[pulse_4s_ease-in-out_infinite]"></div>
+            <div class="absolute bottom-0 left-0 w-32 h-32 bg-fuchsia-400/20 rounded-full blur-2xl -ml-10 -mb-10 animate-[pulse_5s_ease-in-out_infinite]"></div>
+            
+            <div class="relative h-full p-8 flex flex-col justify-center items-center text-center z-10">
+                <h4 class="text-indigo-100 font-medium tracking-widest uppercase mb-4 text-sm">Nilai Akhir</h4>
+                <div class="relative">
+                    <div class="text-7xl font-bold tracking-tighter drop-shadow-lg {% if assessment.final_score >= 80 %}text-emerald-300{% elif assessment.final_score >= 60 %}text-amber-300{% else %}text-rose-300{% endif %}">
+                        {{ assessment.final_score }}
+                    </div>
+                </div>
+                
+                <div class="mt-8 flex items-center gap-6 text-sm">
+                    <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20">
+                        <span class="block text-2xl font-bold text-emerald-300">{{ assessment.total_correct }}</span>
+                        <span class="text-indigo-100 text-xs uppercase tracking-wider font-medium">Benar</span>
+                    </div>
+                    <div class="w-px h-10 bg-white/20"></div>
+                    <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20">
+                        <span class="block text-2xl font-bold text-rose-300">{{ assessment.total_incorrect }}</span>
+                        <span class="text-indigo-100 text-xs uppercase tracking-wider font-medium">Salah</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel Hasil -->
+    <div class="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+        <div class="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
+            <div class="p-2 bg-purple-100 text-purple-600 rounded-lg">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800">Detail Hasil Koreksi (OCR)</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-widest border-b border-slate-100">
+                        <th class="py-4 px-8 w-24">No</th>
+                        <th class="py-4 px-8 text-center">Jawaban Siswa</th>
+                        <th class="py-4 px-8 text-center">Kunci Jawaban</th>
+                        <th class="py-4 px-8 text-right">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700 text-sm font-medium">
+                    {% for d in assessment.details %}
+                    <tr class="hover:bg-indigo-50/50 transition-colors group">
+                        <td class="py-4 px-8 text-slate-400 group-hover:text-indigo-500 transition-colors">{{ d.question_number }}</td>
+                        <td class="py-4 px-8 text-center text-lg">
+                            <span class="inline-flex w-8 h-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 shadow-sm border border-slate-200">
+                                {{ d.ocr_answer }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-8 text-center text-lg">
+                            <span class="inline-flex w-8 h-8 items-center justify-center rounded-lg {% if d.is_correct %}bg-emerald-50 text-emerald-600 border-emerald-200{% else %}bg-indigo-50 text-indigo-600 border-indigo-200{% endif %} shadow-sm border">
+                                {{ d.correct_answer }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-8 text-right">
+                            {% if d.is_correct %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 ring-1 ring-emerald-500/30 shadow-sm shadow-emerald-200">
+                                <svg class="mr-1.5 h-3.5 w-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                BENAR
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 ring-1 ring-rose-500/30 shadow-sm shadow-rose-200">
+                                <svg class="mr-1.5 h-3.5 w-3.5 text-rose-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                SALAH
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="py-12 px-6 text-center text-slate-500">
+                            <svg class="mx-auto h-12 w-12 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            Tidak ada detail evaluasi yang ditemukan.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-    <!-- Info Ujian -->
-    <div class="md:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <h4 class="text-gray-500 text-sm uppercase tracking-wide font-medium mb-4">Informasi Penilaian</h4>
-        <div class="grid grid-cols-2 gap-4 text-sm">
-            <div>
-                <p class="text-gray-500">Siswa</p>
-                <p class="font-semibold text-gray-800">{{ assessment.student.student_name }} ({{ assessment.student.nis }})</p>
-            </div>
-            <div>
-                <p class="text-gray-500">Ujian</p>
-                <p class="font-semibold text-gray-800">{{ assessment.exam.subject }} ({{ assessment.exam.grade }})</p>
-            </div>
-            <div>
-                <p class="text-gray-500">Tanggal Penilaian</p>
-                <p class="font-semibold text-gray-800">{{ assessment.assessment_date.strftime('%d %b %Y') }}</p>
-            </div>
-            <div>
-                <p class="text-gray-500">Guru Penilai</p>
-                <p class="font-semibold text-gray-800">{{ assessment.evaluator.full_name }}</p>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Skor Akhir -->
-    <div class="bg-indigo-900 text-white rounded-xl shadow-sm p-6 flex flex-col justify-center items-center text-center">
-        <h4 class="text-indigo-200 text-sm uppercase tracking-wide font-medium mb-2">Nilai Akhir</h4>
-        <div class="text-5xl font-bold mb-2 {% if assessment.final_score >= 80 %}text-green-400{% elif assessment.final_score >= 60 %}text-yellow-400{% else %}text-red-400{% endif %}">
-            {{ assessment.final_score }}
-        </div>
-        <div class="flex space-x-4 text-sm text-indigo-200 mt-2">
-            <div>
-                <span class="block font-semibold text-white">{{ assessment.total_correct }}</span>
-                Benar
-            </div>
-            <div>
-                <span class="block font-semibold text-white">{{ assessment.total_incorrect }}</span>
-                Salah
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-        <h3 class="text-lg font-semibold text-gray-800">Detail Hasil Koreksi (OCR)</h3>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-            <thead>
-                <tr class="bg-white border-b border-gray-100 text-sm font-medium text-gray-500 uppercase tracking-wider">
-                    <th class="py-3 px-6">No</th>
-                    <th class="py-3 px-6">Jawaban Siswa (OCR)</th>
-                    <th class="py-3 px-6">Kunci Jawaban</th>
-                    <th class="py-3 px-6">Status</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 text-gray-700 text-sm">
-                {% for d in assessment.details %}
-                <tr class="hover:bg-gray-50">
-                    <td class="py-3 px-6">{{ d.question_number }}</td>
-                    <td class="py-3 px-6 font-medium">{{ d.ocr_answer }}</td>
-                    <td class="py-3 px-6 text-gray-500">{{ d.correct_answer }}</td>
-                    <td class="py-3 px-6">
-                        {% if d.is_correct %}
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                            <svg class="mr-1 h-3 w-3 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
-                            Benar
-                        </span>
-                        {% else %}
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                            <svg class="mr-1 h-3 w-3 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
-                            Salah
-                        </span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="4" class="py-6 px-6 text-center text-gray-500">
-                        Tidak ada detail evaluasi.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
+<style>
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
 {% endblock %}
